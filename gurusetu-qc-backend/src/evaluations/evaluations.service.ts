@@ -26,6 +26,7 @@ import {
   CreateYoutubeEvaluationDto,
 } from './dto/create-evaluation.dto';
 import { QueryEvaluationDto } from './dto/query-evaluation.dto';
+import { detectDocumentKind, extractDocumentText } from './document-text';
 import { YoutubeService } from '../youtube/youtube.service';
 import { TranscriptionService } from '../transcription/transcription.service';
 import { AnalysisService } from '../analysis/analysis.service';
@@ -148,7 +149,15 @@ export class EvaluationsService {
     if (!file) throw new BadRequestException('file is required');
 
     const mime = (file.mimetype || '').toLowerCase();
-    const sourceType = this.detectSourceType(mime, file.originalname);
+    // Word and PDF files are read here, not in the pipeline, so an unreadable
+    // file is rejected on upload instead of showing up as a failed audit.
+    const documentKind = detectDocumentKind(mime, file.originalname);
+    const documentText = documentKind
+      ? await extractDocumentText(documentKind, file.buffer)
+      : undefined;
+    const sourceType = documentKind
+      ? EvaluationSourceType.FILE_TEXT
+      : this.detectSourceType(mime, file.originalname);
 
     const evaluationId = uuidv4();
     const storedName = `${evaluationId}${extname(file.originalname) || ''}`;
@@ -173,6 +182,7 @@ export class EvaluationsService {
         sizeBytes: file.size,
         storedPath,
       },
+      transcript: documentText,
       tags: input.tags ?? [],
       createdBy: input.createdBy,
     });
@@ -408,14 +418,16 @@ export class EvaluationsService {
       const storedPath = doc.source.storedPath!;
 
       if (doc.sourceType === EvaluationSourceType.FILE_TEXT) {
-        const buf = await fsp.readFile(storedPath, 'utf-8');
+        // Already set for Word/PDF uploads, whose stored file is not plain text.
+        const text =
+          doc.transcript || (await fsp.readFile(storedPath, 'utf-8'));
         await this.model.updateOne(
           { evaluationId },
           {
             $set: {
               status: EvaluationStatus.ANALYZING,
               progressPercent: 60,
-              transcript: buf,
+              transcript: text,
               transcriptEngine: 'manual',
             },
           },
@@ -577,7 +589,7 @@ export class EvaluationsService {
       return EvaluationSourceType.FILE_VIDEO;
     }
     throw new BadRequestException(
-      `Unsupported file type (mime=${mime}, name=${filename}). Allowed: video/*, audio/*, .txt/.md/.json/.srt/.vtt.`,
+      `Unsupported file type (mime=${mime}, name=${filename}). Allowed: video/*, audio/*, .docx, .pdf, .txt/.md/.json/.srt/.vtt.`,
     );
   }
 
