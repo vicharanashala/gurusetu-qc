@@ -55,7 +55,7 @@ export class EvaluationsController {
   }
 
   /**
-   * Create an evaluation from an uploaded file (audio, video, or text).
+   * Create an evaluation from an uploaded file (audio, video, Word, PDF, or text).
    * multipart/form-data with `file` field.
    */
   @Post('upload')

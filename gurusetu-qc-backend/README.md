@@ -126,7 +126,7 @@ Whisper transcription.
 
 | field        | required | description                              |
 |--------------|----------|------------------------------------------|
-| `file`       | yes      | audio, video, or text transcript         |
+| `file`       | yes      | audio, video, Word, PDF, or text         |
 | `title`      | no       | human-readable title                     |
 | `language`   | no       | hint for transcription                   |
 | `createdBy`  | no       | auditor id                               |
@@ -137,6 +137,8 @@ The MIME type and extension drive the source classification:
 - `video/*`, `.mp4` `.mkv` `.mov` `.webm` … → `file_video`
 - `audio/*`, `.mp3` `.wav` `.m4a` … → `file_audio`
 - `text/*` or `.txt` `.md` `.json` `.srt` `.vtt` … → `file_text`
+- `.docx` `.pdf` → `file_text`; the text is extracted on upload. Scanned PDFs,
+  password-protected files and old `.doc` files are rejected with a 400.
 
 Audio and video files are sent to OpenAI Whisper (requires `OPENAI_API_KEY`).
 Text files are persisted directly and analyzed.

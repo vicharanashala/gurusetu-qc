@@ -131,7 +131,7 @@ function NewAudit() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">New audit</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Submit a transcript, a YouTube URL, or an audio/video file. We'll
+          Submit a transcript, a YouTube URL, or a Word, PDF, audio or video file. We'll
           extract claims, verify them, and produce the full GuruSetu rubric.
         </p>
       </div>
@@ -277,7 +277,7 @@ function NewAudit() {
                           type="file"
                           className="hidden"
                           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                          accept=".txt,.md,.json,.srt,.vtt,audio/*,video/*"
+                          accept=".docx,.pdf,.txt,.md,.json,.srt,.vtt,audio/*,video/*"
                         />
                       </label>
                     </p>
@@ -285,7 +285,7 @@ function NewAudit() {
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Audio and video need an <code className="text-foreground">OPENAI_API_KEY</code> on the server.
-                  Text files (txt/md/json/srt/vtt) work without any extra setup.
+                  Word (.docx), PDF and text files (txt/md/json/srt/vtt) work without any extra setup. Scanned PDFs have no readable text, so paste those in the Text tab.
                 </p>
                 <Button onClick={submitFile} disabled={busy || !file}>
                   {busy && <LoaderIcon className="size-4 animate-spin" />}
@@ -312,7 +312,7 @@ function NewAudit() {
         <CardHeader>
           <CardTitle>What happens next?</CardTitle>
           <CardDescription>
-            Text and text-file submissions go straight to analysis. Audio and
+            Text, Word, PDF and text-file submissions go straight to analysis. Audio and
             video upload transcribe first (OpenAI Whisper). YouTube first
             tries auto-generated captions; falls back to download + Whisper.
           </CardDescription>
